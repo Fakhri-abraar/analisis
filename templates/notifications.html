@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications - Zenith{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --accept-teal: #14B8A6;
+        --sleek-red: #F87171;
+    }
+
+    /* Flash Messages */
+    .flash-messages {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        max-width: 400px;
+    }
+
+    .flash-message {
+        padding: 1rem 1.5rem;
+        margin-bottom: 1rem;
+        border-radius: 8px;
+        font-family: 'Exo 2', sans-serif;
+        font-weight: 600;
+        animation: slideIn 0.3s ease;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .flash-message.success {
+        background-color: var(--accept-teal);
+        color: var(--smooth-black);
+    }
+
+    .flash-message.error {
+        background-color: var(--sleek-red);
+        color: var(--smooth-black);
+    }
+
+    .flash-message.info {
+        background-color: var(--indigo);
+        color: var(--smooth-black);
+    }
+
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+    }
+
+    .notifications-header {
+        font-family: 'Exo 2', sans-serif;
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--heading-white);
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+
+    .notification-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .notification-card {
+        background-color: var(--smooth-black);
+        border: 2px solid var(--border-gray-purple);
+        border-radius: 12px;
+        padding: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        transition: all 0.3s ease;
+    }
+
+    .notification-card:hover {
+        border-color: var(--primary-violet);
+        transform: translateY(-2px);
+    }
+
+    .notification-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary-violet), var(--border-gray-purple));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: var(--heading-white);
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .notification-content {
+        flex-grow: 1;
+    }
+
+    .notification-username {
+        font-family: 'Exo 2', sans-serif;
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: var(--heading-white);
+        margin-bottom: 0.25rem;
+    }
+
+    .notification-message {
+        font-family: 'Open Sans', sans-serif;
+        font-size: 1rem;
+        color: var(--body-white);
+    }
+
+    .notification-file {
+        color: var(--primary-violet);
+        font-weight: 600;
+    }
+
+    .notification-actions {
+        display: flex;
+        gap: 1rem;
+        flex-shrink: 0;
+    }
+
+    .notification-btn {
+        font-family: 'Exo 2', sans-serif;
+        padding: 0.75rem 1.75rem;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .btn-accept {
+        background-color: var(--accept-teal);
+        color: var(--smooth-black);
+    }
+
+    .btn-accept:hover {
+        background-color: #10a895;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(20, 184, 166, 0.4);
+    }
+
+    .btn-deny,
+    .btn-delete,
+    .btn-revoke {
+        background-color: var(--sleek-red);
+        color: var(--smooth-black);
+    }
+
+    .btn-deny:hover,
+    .btn-delete:hover,
+    .btn-revoke:hover {
+        background-color: #ef4444;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(248, 113, 113, 0.4);
+    }
+
+    .btn-confirm {
+        background-color: var(--accept-teal);
+        color: var(--smooth-black);
+    }
+
+    .btn-confirm:hover {
+        background-color: #10a895;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(20, 184, 166, 0.4);
+    }
+
+    .no-notifications {
+        text-align: center;
+        padding: 3rem;
+        color: var(--body-white);
+        font-size: 1.125rem;
+    }
+
+    @media (max-width: 768px) {
+        .notification-card {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .notification-actions {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .notification-btn {
+            flex: 1;
+        }
+    }
+</style>
+
+<!-- Flash Messages -->
+<div class="flash-messages">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+</div>
+
+<h1 class="notifications-header">Notifications</h1>
+
+<div class="notification-list">
+    {% if pending_requests or granted_access or accepted_connections or pending_file_requests %}
+        
+        <!-- Pending File Access Requests -->
+        {% for file_request in pending_file_requests %}
+        <div class="notification-card">
+            <div class="notification-avatar">
+                {{ file_request.requester.username[0].upper() }}
+            </div>
+            <div class="notification-content">
+                <div class="notification-username">{{ file_request.requester.username }}</div>
+                <div class="notification-message">
+                    {% if file_request.file %}
+                        requests access to <span class="notification-file">{{ file_request.file.original_filename }}</span>
+                    {% else %}
+                        requests access to your files
+                    {% endif %}
+                </div>
+            </div>
+            <div class="notification-actions">
+                <form method="POST" action="{{ url_for('access.respond_to_access_request', request_id=file_request.id, action='approve') }}" style="display: inline;">
+                    <button type="submit" class="notification-btn btn-accept">Accept</button>
+                </form>
+                <form method="POST" action="{{ url_for('access.respond_to_access_request', request_id=file_request.id, action='deny') }}" style="display: inline;">
+                    <button type="submit" class="notification-btn btn-deny">Deny</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+        
+        <!-- Pending Connection Requests -->
+        {% for request in pending_requests %}
+        <div class="notification-card">
+            <div class="notification-avatar">
+                {{ request.requester.username[0].upper() }}
+            </div>
+            <div class="notification-content">
+                <div class="notification-username">{{ request.requester.username }}</div>
+                <div class="notification-message">has requested to connect with you</div>
+            </div>
+            <div class="notification-actions">
+                <form method="POST" action="{{ url_for('connections.respond_to_request', connection_id=request.id, action='accept') }}" style="display: inline;">
+                    <button type="submit" class="notification-btn btn-confirm">Confirm</button>
+                </form>
+                <form method="POST" action="{{ url_for('connections.respond_to_request', connection_id=request.id, action='reject') }}" style="display: inline;">
+                    <button type="submit" class="notification-btn btn-delete">Delete</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+
+        <!-- Granted Access Notifications -->
+        {% for access in granted_access %}
+        <div class="notification-card">
+            <div class="notification-avatar">
+                {{ access.authorized_user.username[0].upper() }}
+            </div>
+            <div class="notification-content">
+                <div class="notification-username">{{ access.authorized_user.username }}</div>
+                <div class="notification-message">
+                    has been granted access to <span class="notification-file">Your File</span>
+                </div>
+            </div>
+            <div class="notification-actions">
+                <form method="POST" action="{{ url_for('access.revoke_access', access_id=access.id) }}" style="display: inline;">
+                    <button type="submit" class="notification-btn btn-revoke">Revoke</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+
+        <!-- Accepted Connections (Recent) -->
+        {% for connection in accepted_connections[:5] %}
+        <div class="notification-card">
+            {% set other_user = connection.receiver if connection.requester_id == current_user.id else connection.requester %}
+            <div class="notification-avatar">
+                {{ other_user.username[0].upper() }}
+            </div>
+            <div class="notification-content">
+                <div class="notification-username">{{ other_user.username }}</div>
+                <div class="notification-message">has connected with you</div>
+            </div>
+        </div>
+        {% endfor %}
+
+    {% else %}
+        <div class="no-notifications">
+            <i class="fas fa-bell-slash" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+            <p>No notifications yet</p>
+        </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-hide flash messages after 5 seconds
+document.addEventListener('DOMContentLoaded', function() {
+    const flashMessages = document.querySelectorAll('.flash-message');
+    
+    flashMessages.forEach(function(message) {
+        setTimeout(function() {
+            message.style.animation = 'slideOut 0.3s ease';
+            setTimeout(function() {
+                message.remove();
+            }, 300);
+        }, 5000);
+    });
+});
+</script>
+{% endblock %}
